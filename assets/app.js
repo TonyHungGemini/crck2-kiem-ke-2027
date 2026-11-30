@@ -39,6 +39,8 @@ const LOT_DIRECTIONS = {
   '181': ['A', 'B'],
   '351': ['A', 'B', 'C'],
   '354': ['A', 'B'],
+  '452': ['A', 'B'],
+  '519': ['A', 'B'],
 };
 /* Hướng C của 117 là cách gọi cũ của hướng B trong file phân hướng mới. */
 const LEGACY_DIRS = { '117': { C: 'B' } };
@@ -1701,6 +1703,12 @@ function routeFromHash() {
    Trang chủ
    ============================================================ */
 const CHANGELOG = [
+  {
+    v: 75,
+    date: '26/11/2026',
+    vi: { title: 'Lô 452 và 519 tách hướng A/B', items: ['Lô 452 và 519 nhập tách 2 hướng A, B như lô 354, 181. Đối chiếu tổng lô vẫn chạy; đối chiếu theo hướng để trống vì 2026 chưa có số tách hướng. Kiểm tra vòng 2 cộng A+B theo từng hàng để so tổng hàng 2026.'] },
+    km: { title: 'ដីឡូតិ៍ 452 និង 519 បែងចែកទិស A/B', items: ['ដីឡូតិ៍ 452 និង 519 បញ្ចូលបែកជា 2 ទិស A, B ដូចដីឡូតិ៍ 354, 181។ ការប្រៀបធៀបសរុបដីឡូតិ៍នៅដំណើរការ; ការប្រៀបធៀបតាមទិសទុកទទេ ព្រោះ 2026 មិនទាន់មានលេខបែកតាមទិស។ ត្រួតពិនិត្យជុំទី 2 បូក A+B តាមជួរនីមួយៗ ដើម្បីប្រៀបធៀបសរុបជួរ 2026។'] },
+  },
   {
     v: 74,
     date: '26/11/2026',
