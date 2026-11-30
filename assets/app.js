@@ -382,14 +382,23 @@ function resumeHang(key, dir) {
   return quickHangPair(key, null, dir)[0];
 }
 function quickHangPair(key, seed, dir) {
-  const { gaps, start, max } = quickRowsInfo(key, dir);
+  const info = quickRowsInfo(key, dir);
+  const { gaps, start, max } = info;
   const secondFrom = first => {
     const gap = gaps.find(h => h > first);
     return gap != null ? gap : Math.max(max, first) + 1;
   };
   if (Number.isInteger(seed) && seed > 0) return [seed, secondFrom(seed)];
   if (gaps.length) return [gaps[0], secondFrom(gaps[0])];
-  const next = Math.max(max + 1, start);
+  let next = Math.max(max + 1, start);
+  // Lô mới tách hướng (chưa có 2026 theo hướng): hướng đang chọn trống nhưng lô còn
+  // hàng cũ chưa gắn hướng -> nhập tiếp sau hàng cuối thay vì quay về hàng 1.
+  if (dir && !info.filled.length && !info.expected) {
+    const dirs = lotDirs(key) || [];
+    const legacy = lotRows(key)
+      .filter(r => rowHasData(r) && !dirs.includes(r.dir) && Number.isInteger(r.hang));
+    if (legacy.length) next = Math.max(next, Math.max(...legacy.map(r => r.hang)) + 1);
+  }
   return [next, next + 1];
 }
 function rowIssuesOf(rows) {
@@ -628,7 +637,7 @@ const QUICK_I18N = {
     rowsWithData: 'hàng có số liệu', saveNext: 'Lưu & tờ tiếp', save: 'Tạm lưu', hint: '<kbd>Enter</kbd> qua ô, qua hàng <span class="qh-sep">·</span> <kbd>↑</kbd>/<kbd>↓</kbd> lùi/tới ô <span class="qh-sep">·</span> <kbd>Space</kbd> lưu &amp; sang tờ tiếp',
     pausedSaved: 'Đã tạm lưu lô {lot} · lần sau nhập tiếp từ hàng {h}.',
     draftRestored: 'Đã khôi phục bản nháp đang nhập lúc {time}.',
-    progressNone: 'Lô chưa có hàng nào', progressStart: 'Bắt đầu từ hàng {h}',
+    progressNone: 'Lô chưa có hàng nào', progressNoneDir: 'Hướng {dir} chưa có hàng', progressStart: 'Bắt đầu từ hàng {h}',
     progressEntered: 'Đã nhập {n} hàng', progressMissing: 'Còn thiếu hàng {list}',
     progressContinuous: 'Đã nhập liên tục {a}–{b}', progressComplete: 'Đã nhập đủ {n} hàng cần kiểm', progressEntering: 'Đang vào hàng {list}',
     errEmptySheet: 'Chưa nhập số liệu cho tờ này.', errNoHang: 'Tờ {n}: chưa nhập số hàng.',
@@ -657,7 +666,7 @@ const QUICK_I18N = {
     rowsWithData: 'ជួរមានទិន្នន័យ', saveNext: 'រក្សាទុក & សន្លឹកបន្ទាប់', save: 'រក្សាទុកបណ្ដោះអាសន្ន', hint: '<kbd>Enter</kbd> ទៅប្រអប់ ឬជួរបន្ទាប់ <span class="qh-sep">·</span> <kbd>↑</kbd>/<kbd>↓</kbd> ថយ/ទៅមុខ <span class="qh-sep">·</span> <kbd>Space</kbd> រក្សាទុក &amp; សន្លឹកបន្ទាប់',
     pausedSaved: 'បានរក្សាទុកបណ្ដោះអាសន្ន ដីឡូតិ៍ {lot} · បន្តពីជួរ {h}។',
     draftRestored: 'បានស្ដារសេចក្ដីព្រាងដែលកំពុងបញ្ចូល ម៉ោង {time}។',
-    progressNone: 'ដីឡូតិ៍មិនទាន់មានជួរ', progressStart: 'ចាប់ពីជួរ {h}',
+    progressNone: 'ដីឡូតិ៍មិនទាន់មានជួរ', progressNoneDir: 'ទិស {dir} មិនទាន់មានជួរ', progressStart: 'ចាប់ពីជួរ {h}',
     progressEntered: 'បានបញ្ចូល {n} ជួរ', progressMissing: 'នៅខ្វះជួរ {list}',
     progressContinuous: 'បញ្ចូលជាប់គ្នា {a}–{b}', progressComplete: 'បានបញ្ចូលគ្រប់ {n} ជួរត្រូវពិនិត្យ', progressEntering: 'កំពុងបញ្ចូលជួរ {list}',
     errEmptySheet: 'មិនទាន់បញ្ចូលទិន្នន័យសម្រាប់សន្លឹកនេះទេ។', errNoHang: 'សន្លឹក {n}: មិនទាន់បញ្ចូលលេខជួរ។',
@@ -1703,6 +1712,12 @@ function routeFromHash() {
    Trang chủ
    ============================================================ */
 const CHANGELOG = [
+  {
+    v: 76,
+    date: '26/11/2026',
+    vi: { title: 'Sửa Nhập nhanh nhảy về hàng 1', items: ['Mở lại Nhập nhanh không còn quay về cặp hàng cũ (1, 2…) do bản nháp trống lưu từ lần mở trước; app luôn mở đúng chỗ nhập tiếp. Lô mới tách hướng mà hàng cũ chưa gắn hướng: hướng đang chọn nhập tiếp sau hàng cuối thay vì về hàng 1.'] },
+    km: { title: 'កែការបញ្ចូលរហ័សលោតត្រឡប់ទៅជួរទី 1', items: ['បើកបញ្ចូលរហ័សម្ដងទៀត មិនលោតត្រឡប់ទៅជួរចាស់ (1, 2…) ដោយសារសេចក្ដីព្រាងទទេពីលើកមុនទៀតទេ; កម្មវិធីបើកត្រូវកន្លែងបញ្ចូលបន្ត។ ដីឡូតិ៍ដែលទើបបែកទិស ហើយជួរចាស់មិនទាន់មានទិស៖ ទិសដែលកំពុងជ្រើស បញ្ចូលបន្តក្រោយជួរចុងក្រោយ ជំនួសការត្រឡប់ទៅជួរទី 1។'] },
+  },
   {
     v: 75,
     date: '26/11/2026',
@@ -3724,6 +3739,10 @@ function fillQuickCards(saved) {
 function restoreQuickDraft(key) {
   const draft = key && readDrafts()[draftKey(key, state.quickDir)];
   if (!draft) return false;
+  // Nháp trống (không nhập số nào) chỉ là cặp hàng tự lưu lúc đóng hộp -> bỏ qua,
+  // để Nhập nhanh mở đúng vị trí nhập tiếp thay vì quay về cặp hàng cũ.
+  if (!draft.review && !(draft.cards || []).some(c => c && c.vals
+    && FIELDS.some(f => c.vals[f] != null && c.vals[f] !== ''))) return false;
   if (draft.ngay != null) $('#quickNgay').value = draft.ngay;
   if (draft.nguoi != null) $('#quickNguoi').value = draft.nguoi;
   state.quickFocus = draft.focus || null;
@@ -4172,7 +4191,7 @@ function renderQuickProgress() {
   const pair = $$('#quickPages .qcard').map(c => readQuickCard(c).hang).filter(Number.isInteger);
   const bits = [];
   if (!filled.length) {
-    bits.push(`<span>${esc(qt('progressNone'))}</span>`);
+    bits.push(`<span>${esc(state.quickDir ? qtf('progressNoneDir', { dir: state.quickDir }) : qt('progressNone'))}</span>`);
     if (pair.length) bits.push(`<span class="qp-next">${esc(qtf('progressStart', { h: pair[0] }))}</span>`);
   } else {
     bits.push(`<span>${esc(qtf('progressEntered', { n: filled.length }))}</span>`);
