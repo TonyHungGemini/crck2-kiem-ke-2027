@@ -637,7 +637,7 @@ const QUICK_I18N = {
     rowsWithData: 'hàng có số liệu', saveNext: 'Lưu & tờ tiếp', save: 'Tạm lưu', hint: '<kbd>Enter</kbd> qua ô, qua hàng <span class="qh-sep">·</span> <kbd>↑</kbd>/<kbd>↓</kbd> lùi/tới ô <span class="qh-sep">·</span> <kbd>Space</kbd> lưu &amp; sang tờ tiếp',
     pausedSaved: 'Đã tạm lưu lô {lot} · lần sau nhập tiếp từ hàng {h}.',
     draftRestored: 'Đã khôi phục bản nháp đang nhập lúc {time}.',
-    progressNone: 'Lô chưa có hàng nào', progressNoneDir: 'Hướng {dir} chưa có hàng', progressStart: 'Bắt đầu từ hàng {h}',
+    progressNone: 'Lô chưa có hàng nào', progressNoneDir: 'Hướng {dir} chưa có hàng', progressOtherDir: 'Hàng {list} đang ở hướng {dir}', progressStart: 'Bắt đầu từ hàng {h}',
     progressEntered: 'Đã nhập {n} hàng', progressMissing: 'Còn thiếu hàng {list}',
     progressContinuous: 'Đã nhập liên tục {a}–{b}', progressComplete: 'Đã nhập đủ {n} hàng cần kiểm', progressEntering: 'Đang vào hàng {list}',
     errEmptySheet: 'Chưa nhập số liệu cho tờ này.', errNoHang: 'Tờ {n}: chưa nhập số hàng.',
@@ -666,7 +666,7 @@ const QUICK_I18N = {
     rowsWithData: 'ជួរមានទិន្នន័យ', saveNext: 'រក្សាទុក & សន្លឹកបន្ទាប់', save: 'រក្សាទុកបណ្ដោះអាសន្ន', hint: '<kbd>Enter</kbd> ទៅប្រអប់ ឬជួរបន្ទាប់ <span class="qh-sep">·</span> <kbd>↑</kbd>/<kbd>↓</kbd> ថយ/ទៅមុខ <span class="qh-sep">·</span> <kbd>Space</kbd> រក្សាទុក &amp; សន្លឹកបន្ទាប់',
     pausedSaved: 'បានរក្សាទុកបណ្ដោះអាសន្ន ដីឡូតិ៍ {lot} · បន្តពីជួរ {h}។',
     draftRestored: 'បានស្ដារសេចក្ដីព្រាងដែលកំពុងបញ្ចូល ម៉ោង {time}។',
-    progressNone: 'ដីឡូតិ៍មិនទាន់មានជួរ', progressNoneDir: 'ទិស {dir} មិនទាន់មានជួរ', progressStart: 'ចាប់ពីជួរ {h}',
+    progressNone: 'ដីឡូតិ៍មិនទាន់មានជួរ', progressNoneDir: 'ទិស {dir} មិនទាន់មានជួរ', progressOtherDir: 'ជួរ {list} ស្ថិតនៅទិស {dir}', progressStart: 'ចាប់ពីជួរ {h}',
     progressEntered: 'បានបញ្ចូល {n} ជួរ', progressMissing: 'នៅខ្វះជួរ {list}',
     progressContinuous: 'បញ្ចូលជាប់គ្នា {a}–{b}', progressComplete: 'បានបញ្ចូលគ្រប់ {n} ជួរត្រូវពិនិត្យ', progressEntering: 'កំពុងបញ្ចូលជួរ {list}',
     errEmptySheet: 'មិនទាន់បញ្ចូលទិន្នន័យសម្រាប់សន្លឹកនេះទេ។', errNoHang: 'សន្លឹក {n}: មិនទាន់បញ្ចូលលេខជួរ។',
@@ -1712,6 +1712,12 @@ function routeFromHash() {
    Trang chủ
    ============================================================ */
 const CHANGELOG = [
+  {
+    v: 77,
+    date: '30/11/2026',
+    vi: { title: 'Nhập nhanh: nháp đúng tờ, báo hàng ở hướng khác', items: ['Nháp đang nhập dở chỉ khôi phục khi đúng cặp hàng sắp nhập; nháp cũ từ tờ khác không còn kéo app về hàng 1, 2. Hướng đang chọn trống mà lô đã có hàng ở hướng kia sẽ báo rõ, ví dụ “Hàng 35, 36 đang ở hướng A”.'] },
+    km: { title: 'បញ្ចូលរហ័ស៖ ស្ដារសេចក្ដីព្រាងតែសន្លឹកត្រូវបញ្ចូល', items: ['សេចក្ដីព្រាងកំពុងបញ្ចូល ស្ដារឡើងវិញតែពេលត្រូវនឹងជួរដែលនឹងបញ្ចូល; សេចក្ដីព្រាងចាស់ពីសន្លឹកផ្សេង លែងទាញកម្មវិធីត្រឡប់ទៅជួរទី 1, 2។ បើទិសដែលកំពុងជ្រើសទទេ តែដីឡូតិ៍មានជួរនៅទិសម្ខាង នឹងបង្ហាញច្បាស់ ឧ. “ជួរ 35, 36 ស្ថិតនៅទិស A”។'] },
+  },
   {
     v: 76,
     date: '26/11/2026',
@@ -3739,10 +3745,13 @@ function fillQuickCards(saved) {
 function restoreQuickDraft(key) {
   const draft = key && readDrafts()[draftKey(key, state.quickDir)];
   if (!draft) return false;
-  // Nháp trống (không nhập số nào) chỉ là cặp hàng tự lưu lúc đóng hộp -> bỏ qua,
-  // để Nhập nhanh mở đúng vị trí nhập tiếp thay vì quay về cặp hàng cũ.
-  if (!draft.review && !(draft.cards || []).some(c => c && c.vals
-    && FIELDS.some(f => c.vals[f] != null && c.vals[f] !== ''))) return false;
+  // Nháp chỉ có nghĩa khi đúng tờ sắp nhập; nháp cũ (kể cả có số dở) ứng với tờ khác
+  // thì bỏ qua, để Nhập nhanh mở đúng vị trí nhập tiếp thay vì quay về hàng cũ.
+  if (!draft.review) {
+    const [h1, h2] = quickHangPair(key, state.quickSeed, state.quickDir);
+    const hangs = (draft.cards || []).slice(0, 2).map(c => (c ? parseHang(c.hang) : null));
+    if (hangs[0] !== h1 || hangs[1] !== h2) return false;
+  }
   if (draft.ngay != null) $('#quickNgay').value = draft.ngay;
   if (draft.nguoi != null) $('#quickNguoi').value = draft.nguoi;
   state.quickFocus = draft.focus || null;
@@ -4192,6 +4201,15 @@ function renderQuickProgress() {
   const bits = [];
   if (!filled.length) {
     bits.push(`<span>${esc(state.quickDir ? qtf('progressNoneDir', { dir: state.quickDir }) : qt('progressNone'))}</span>`);
+    if (state.quickDir) {
+      const other = (lotDirs(key) || []).filter(d => d !== state.quickDir)
+        .map(d => ({ dir: d, hangs: rowsInDir(key, d).filter(rowHasData).map(r => r.hang).filter(Number.isInteger).sort((a, b) => a - b) }))
+        .find(x => x.hangs.length);
+      if (other) {
+        const list = hangRangeText(other.hangs.slice(0, 6)) + (other.hangs.length > 6 ? '…' : '');
+        bits.push(`<span class="qp-gap">${esc(qtf('progressOtherDir', { list, dir: other.dir }))}</span>`);
+      }
+    }
     if (pair.length) bits.push(`<span class="qp-next">${esc(qtf('progressStart', { h: pair[0] }))}</span>`);
   } else {
     bits.push(`<span>${esc(qtf('progressEntered', { n: filled.length }))}</span>`);
