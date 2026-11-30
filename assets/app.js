@@ -389,7 +389,8 @@ function quickHangPair(key, seed, dir) {
     return gap != null ? gap : Math.max(max, first) + 1;
   };
   if (Number.isInteger(seed) && seed > 0) return [seed, secondFrom(seed)];
-  if (gaps.length) return [gaps[0], secondFrom(gaps[0])];
+  // Nhập nhanh nối tiếp sau hàng cuối đã nhập; hàng còn thiếu (vd lô 519 B có hàng
+  // 2, 3 rồi nhảy 35+) chỉ báo ở dòng tiến độ, không kéo người nhập về hàng đầu.
   let next = Math.max(max + 1, start);
   // Lô mới tách hướng (chưa có 2026 theo hướng): hướng đang chọn trống nhưng lô còn
   // hàng cũ chưa gắn hướng -> nhập tiếp sau hàng cuối thay vì quay về hàng 1.
@@ -1712,6 +1713,12 @@ function routeFromHash() {
    Trang chủ
    ============================================================ */
 const CHANGELOG = [
+  {
+    v: 78,
+    date: '30/11/2026',
+    vi: { title: 'Nhập nhanh luôn tiếp sau hàng cuối', items: ['Nhập nhanh không còn nhảy về hàng còn thiếu ở đầu (vd lô 519 hướng B có hàng 2, 3 rồi 35, 36 lại quay về 1, 4). App luôn vào cặp hàng nối tiếp sau hàng cuối đã nhập; hàng còn thiếu vẫn được báo ở dòng tiến độ.'] },
+    km: { title: 'បញ្ចូលរហ័ស បន្តក្រោយជួរចុងក្រោយជានិច្ច', items: ['បញ្ចូលរហ័ស លែងលោតទៅជួរដែលខ្វះនៅដើម (ឧ. ដីឡូតិ៍ 519 ទិស B មានជួរ 2, 3 រួច 35, 36 តែបែរត្រឡប់ទៅ 1, 4)។ កម្មវិធីចូលជួរបន្តក្រោយជួរចុងក្រោយជានិច្ច; ជួរដែលខ្វះ នៅតែរាយក្នុងបន្ទាត់វឌ្ឍនភាព។'] },
+  },
   {
     v: 77,
     date: '30/11/2026',
