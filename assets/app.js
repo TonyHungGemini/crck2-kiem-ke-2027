@@ -389,9 +389,11 @@ function quickHangPair(key, seed, dir) {
     return gap != null ? gap : Math.max(max, first) + 1;
   };
   if (Number.isInteger(seed) && seed > 0) return [seed, secondFrom(seed)];
-  // Nhập nhanh nối tiếp sau hàng cuối đã nhập; hàng còn thiếu (vd lô 519 B có hàng
-  // 2, 3 rồi nhảy 35+) chỉ báo ở dòng tiến độ, không kéo người nhập về hàng đầu.
-  let next = Math.max(max + 1, start);
+  // Nối tiếp sau hàng đã NHẬP, không phải hàng dự kiến cuối của bảng 2026
+  // (lô 421 có 2026 hàng 1–84: mới nhập 5, 6 không được nhảy sang 85, 86).
+  let next = info.filled.length ? Math.max(...info.filled) + 1 : start;
+  // Hàng còn thiếu chỉ báo ở dòng tiến độ, không kéo người nhập về hàng đầu
+  // (lô 519 B có hàng 2, 3 rồi nhảy 35+).
   // Lô mới tách hướng (chưa có 2026 theo hướng): hướng đang chọn trống nhưng lô còn
   // hàng cũ chưa gắn hướng -> nhập tiếp sau hàng cuối thay vì quay về hàng 1.
   if (dir && !info.filled.length && !info.expected) {
@@ -1713,6 +1715,12 @@ function routeFromHash() {
    Trang chủ
    ============================================================ */
 const CHANGELOG = [
+  {
+    v: 79,
+    date: '30/11/2026',
+    vi: { title: 'Sửa Nhập nhanh nhảy sang hàng cuối bảng 2026', items: ['Lô có bảng 2026 sẵn (vd lô 421 có hàng 1–84) mới nhập tới hàng 5, 6 nhưng Nhập nhanh nhảy sang 85, 86. Giờ Nhập nhanh luôn nối tiếp sau hàng đã nhập thực tế; bảng 2026 chỉ dùng để báo hàng còn thiếu.'] },
+    km: { title: 'កែការបញ្ចូលរហ័ស លោតទៅជួរចុងក្រោយនៃតារាង 2026', items: ['ដីឡូតិ៍ដែលមានតារាង 2026 ស្រាប់ (ឧ. ដីឡូតិ៍ 421 មានជួរ 1–84) បញ្ចូលត្រឹមជួរ 5, 6 តែបញ្ចូលរហ័សលោតទៅ 85, 86។ ឥឡូវបន្តក្រោយជួរដែលបានបញ្ចូលពិតប្រាកដ; តារាង 2026 ប្រើតែដើម្បីរាយជួរដែលខ្វះ។'] },
+  },
   {
     v: 78,
     date: '30/11/2026',
