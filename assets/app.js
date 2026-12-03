@@ -8,6 +8,7 @@ const STORE_KEY = 'crck2.kk2027.v1';
 const WHATS_NEW_KEY = 'crck2.kk2027.whatsnew.v1';
 const SYNC_KEY = 'crck2.kk2027.sync.v1';
 const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbw4IYI3JHEnmt3GdwFp_sdr4obTpT6HCOxoLS4a3SQI_9DWWWKd_2cuWYygu6rgQcYR/exec';
+const SYNC_URL_RE = /^https?:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/i;
 const QUICK_LANG_KEY = 'crck2.kk2027.quicklang.v1';
 const LANG_KEY = 'crck2.kk2027.lang.v1';
 const DRAFT_KEY = 'crck2.kk2027.qdraft.v1';
@@ -1078,6 +1079,7 @@ const APP_I18N = {
     syncErrorToast: 'Đồng bộ lỗi: {err}',
     syncPasteFirst: 'Dán URL Web App trước đã.',
     syncUrlFormat: 'URL phải có dạng https://script.google.com/macros/s/…/exec',
+    searchSyncUrlPaste: 'Đây là link Web App — đã mở Đồng bộ, bấm Lưu cấu hình là xong.',
     syncSaved: 'Đã lưu cấu hình đồng bộ.',
     syncDisabled: 'Đã tắt đồng bộ (chưa có URL).',
     syncLast: 'Lần cuối: {time}',
@@ -1574,6 +1576,7 @@ const APP_I18N = {
     syncErrorToast: 'កំហុសសមកាលកម្ម: {err}',
     syncPasteFirst: 'សូមបិទភ្ជាប់ URL Web App សិន។',
     syncUrlFormat: 'URL ត្រូវមានទម្រង់ https://script.google.com/macros/s/…/exec',
+    searchSyncUrlPaste: 'នេះជា URL Web App — បានបើកការធ្វើសមកាល សូមចុចរក្សាទុកការកំណត់។',
     syncSaved: 'បានរក្សាទុកការកំណត់សមកាលកម្ម។',
     syncDisabled: 'បានបិទសមកាលកម្ម (មិនទាន់មាន URL)។',
     syncLast: 'លើកចុងក្រោយ: {time}',
@@ -1750,6 +1753,12 @@ function routeFromHash() {
    Trang chủ
    ============================================================ */
 const CHANGELOG = [
+  {
+    v: 84,
+    date: '03/12/2026',
+    vi: { title: 'Dán link Web App không lọt vào ô tìm kiếm', items: ['Dán link script.google.com/macros/s/…/exec vào ô tìm kiếm sẽ tự mở phần Đồng bộ với link điền sẵn, bấm Lưu cấu hình là xong.', 'Ô tìm kiếm được làm trống để không lọc mất danh sách lô.'] },
+    km: { title: 'បិទភ្ជាប់ URL Web App មិនចូលក្នុងប្រអប់ស្វែងរកទៀត', items: ['បិទភ្ជាប់ URL script.google.com/macros/s/…/exec ក្នុងប្រអប់ស្វែងរក នឹងបើកផ្នែកធ្វើសមកាលជាមួយ URL ដែលបំពេញរួច ចុចរក្សាទុកការកំណត់គឺរួចរាល់។', 'ប្រអប់ស្វែងរកត្រូវបានសម្អាត ដើម្បីកុំឱ្យចម្រោះបាត់បញ្ជីដីឡូតិ៍។'] },
+  },
   {
     v: 83,
     date: '03/12/2026',
@@ -3458,10 +3467,28 @@ function setupHomeEvents() {
     $$('#filters .chip').forEach(ch => ch.classList.toggle('is-active', ch === btn));
     renderLotList();
   });
-  $('#searchInput').addEventListener('input', e => {
+  const searchInput = $('#searchInput');
+  const catchSyncUrl = text => {
+    const v = String(text || '').trim();
+    if (!SYNC_URL_RE.test(v)) return false;
+    searchInput.value = '';
+    state.q = '';
+    renderLotList();
+    openSyncDialog(v);
+    toast(t('searchSyncUrlPaste'), '');
+    return true;
+  };
+  searchInput.addEventListener('input', e => {
+    if (catchSyncUrl(e.target.value)) return;
     state.q = e.target.value;
     state.recentLot = null;
     renderLotList();
+  });
+  searchInput.addEventListener('paste', e => {
+    const text = (e.clipboardData && e.clipboardData.getData('text')) || '';
+    if (!SYNC_URL_RE.test(text.trim())) return;
+    e.preventDefault();
+    catchSyncUrl(text);
   });
   $('#lotList').addEventListener('click', e => {
     const row = e.target.closest('.lot-row');
@@ -5436,16 +5463,21 @@ async function syncNow(reason = 'manual', lotKey = null) {
   }
 }
 
-function openSyncDialog() {
+function openSyncDialog(urlOverride) {
   const dlg = $('#syncDialog');
   if (!dlg) return;
-  $('#syncUrl').value = syncCfg.url || '';
+  const preset = String(urlOverride || '').trim();
+  $('#syncUrl').value = preset || syncCfg.url || '';
   const deviceEl = $('#syncDevice');
   if (deviceEl) deviceEl.value = syncCfg.device || '';
   $('#syncEnabled').checked = syncCfg.enabled;
   updateSyncUi();
   updateRemoteUi();
-  dlg.showModal();
+  if (!dlg.open) dlg.showModal();
+  if (preset) {
+    const urlEl = $('#syncUrl');
+    setTimeout(() => { urlEl.focus(); urlEl.select(); }, 50);
+  }
 }
 
 let remoteBusy = false;
@@ -6456,7 +6488,7 @@ async function pullRemoteLot(key) {
 function syncUrlFromInput() {
   const url = $('#syncUrl').value.trim();
   if (!url) { toast(t('syncPasteFirst'), 'bad'); return null; }
-  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/.test(url)) {
+  if (!SYNC_URL_RE.test(url)) {
     toast(t('syncUrlFormat'), 'bad');
     return null;
   }
@@ -6471,7 +6503,7 @@ function setupSyncUi() {
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
   $('#btnSyncSave').addEventListener('click', () => {
     const raw = $('#syncUrl').value.trim();
-    if (raw && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/.test(raw)) {
+    if (raw && !SYNC_URL_RE.test(raw)) {
       toast(t('syncUrlFormat'), 'bad');
       return;
     }
