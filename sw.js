@@ -1,11 +1,11 @@
-const CACHE = 'kk2027-v82';
+const CACHE = 'kk2027-v83';
 const ASSETS = [
   './',
   './index.html',
-  './assets/styles.css?v=82',
-  './assets/app.js?v=82',
+  './assets/styles.css?v=83',
+  './assets/app.js?v=83',
   './assets/baseline.js',
-  './assets/phuctra.js?v=82',
+  './assets/phuctra.js?v=83',
   './assets/geo.js',
   './assets/fonts/source-serif-4-latin.woff2',
   './assets/fonts/source-serif-4-vi.woff2',

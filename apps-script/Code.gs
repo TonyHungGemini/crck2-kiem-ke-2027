@@ -40,6 +40,9 @@ const WARN_HEADERS = [
 const ENTRY_HEADERS = [
   'Thời điểm', 'Máy / người nhập', 'Người KK', 'Lô', 'Hàng', 'Nội dung',
 ];
+const CLEAR_HEADERS = [
+  'Lô', 'Xoá lúc (ISO)', 'Xoá lúc', 'Máy / người nhập', 'Nhận lúc',
+];
 const DETAIL_FIELD_LABELS = [
   [5, 'Tổng ĐT'], [6, 'G'], [7, '+'], [8, 'C'], [9, 'K1'], [10, 'K2'], [11, 'O'],
   [12, '2026'], [13, 'Lệch phúc tra'], [14, 'Trạng thái'],
@@ -80,7 +83,7 @@ function doGet(e) {
           });
         });
       }
-      return json_({ ok: true, app: APP_ID, at: now_(), atIso: new Date().toISOString(), count: lots.length, lots: lots });
+      return json_({ ok: true, app: APP_ID, at: now_(), atIso: new Date().toISOString(), count: lots.length, lots: lots, clears: readClears_(ss) });
     } catch (err) {
       return json_({ ok: false, error: String((err && err.message) || err) });
     }
@@ -123,7 +126,7 @@ function doGet(e) {
       lots.sort((a, b) => String(a.lot).localeCompare(String(b.lot), 'en', { numeric: true }));
       return json_({
         ok: true, app: APP_ID, at: now_(), atIso: new Date().toISOString(),
-        sheetUrl: ss.getUrl(), count: lots.length, lots: lots,
+        sheetUrl: ss.getUrl(), count: lots.length, lots: lots, clears: readClears_(ss),
       });
     } catch (err) {
       return json_({ ok: false, error: String((err && err.message) || err) });
@@ -227,6 +230,7 @@ function doPost(e) {
     const progress = ensureSheet_(ss, 'Tiến độ', PROGRESS_HEADERS);
     const oldTs = progressTimestamps_(progress);
     const mergedRows = writeProgress_(progress, payload);
+    recordClear_(ss, payload);
     const totals = progressTotals_(mergedRows);
     writeDaily_(ensureSheet_(ss, 'Theo ngày', DAILY_HEADERS), payload, totals);
     const detail = writeDetails_(ss, payload);
@@ -352,6 +356,47 @@ function writeProgress_(sh, payload) {
   }
   for (let c = 1; c <= width; c++) sh.setColumnWidth(c, [40, 62, 150, 40, 90, 62, 80, 120, 62, 90, 90, 80, 62, 110, 90, 82, 160, 110, 90, 150][c - 1]);
   return rows;
+}
+
+/* Lô bị xoá sạch (phúc tra lại) được ghi thành "bia mộ" để máy khác biết
+   mà làm trống dữ liệu cũ, không chờ tới khi có hàng mới. */
+function readClears_(ss) {
+  const sh = ss.getSheetByName('Xoá lô');
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, CLEAR_HEADERS.length).getValues()
+    .filter(r => String(r[0] || ''))
+    .map(r => ({ lot: String(r[0]), clearedAt: String(r[1] || ''), device: String(r[3] || '') }));
+}
+
+function recordClear_(ss, payload) {
+  const clears = (payload.lots || []).filter(l => l && l.lot && !(Number(l.entered) > 0) && isoTime_(l.clearedAt));
+  if (!clears.length) return;
+  const sh = ensureSheet_(ss, 'Xoá lô', CLEAR_HEADERS);
+  const width = CLEAR_HEADERS.length;
+  const map = new Map();
+  if (sh.getLastRow() > 1) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, width).getValues()
+      .forEach(r => {
+        const lot = String(r[0] || '');
+        if (lot) map.set(lot, pad_(r, width));
+      });
+  }
+  const device = String(payload.device || '').trim();
+  let changed = false;
+  clears.forEach(l => {
+    const lot = String(l.lot);
+    const cl = isoTime_(l.clearedAt);
+    const old = map.get(lot);
+    if (old && isoTime_(old[1]) >= cl) return;
+    map.set(lot, [lot, String(l.clearedAt), formatDateTime_(l.clearedAt), device, now_()]);
+    changed = true;
+  });
+  if (!changed) return;
+  const rows = [...map.values()].sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'en', { numeric: true }));
+  sh.clearContents();
+  sh.getRange(1, 1, 1, width).setValues([CLEAR_HEADERS]);
+  styleHeader_(sh, width);
+  if (rows.length) sh.getRange(2, 1, rows.length, width).setValues(rows);
 }
 
 function buildProgressRow_(l, payload) {

@@ -42,7 +42,7 @@ Ngoài tổng tiến độ, script còn ghi **chi tiết từng hàng**, **danh 
 - Khi bấm **Đánh dấu hoàn tất** một lô, app gửi ngay và Google gửi 1 mail kèm **2 file Excel**:
   file **KK2027_Lo_…xlsx** của chính lô đó (đúng mẫu **Xuất Excel lô**: sheet `Lô …` + `Đối chiếu 2026`)
   và file tiến độ chung của cả vườn.
-- Trong Google Sheets có 6 tab:
+- Trong Google Sheets có 7 tab:
   - **Tiến độ**: 95 lô + KV, trạng thái, tổng 2026/2027, lệch, giờ hoàn tất.
   - **Theo ngày**: mỗi ngày một dòng (lô đã nhập, đã xong, cảnh báo, tổng cây…)
     để xem tiến độ theo ngày.
@@ -62,13 +62,17 @@ Ngoài tổng tiến độ, script còn ghi **chi tiết từng hàng**, **danh 
     trong 15 phút của cùng một máy được gộp thành một dòng kèm số lần. Với các dòng cũ chỉ có giờ,
     script dựng lại số hàng/lô đã sửa và máy nhập từ tab **Nhật ký nhập** trong
     khoảng giữa hai lần đồng bộ, ghi rõ “theo Nhật ký nhập”.
+  - **Xoá lô**: mỗi lô bị xoá sạch để phúc tra lại một dòng (lô, giờ xoá, máy xoá).
+    Máy khác đọc tab này để tự làm trống lô cũ trên máy mình.
 - Nhiều máy/điện thoại dùng **cùng một URL** sẽ ghi về cùng một Sheet. Mỗi lần gửi,
   script **gộp theo lô**: lô nào đã có số liệu và mới hơn (theo thời điểm lưu trên máy)
   thì giữ bản mới, máy khác không xoá mất lô đã nhập. Các lần đồng bộ trùng nhau được
   **xếp hàng bằng LockService**, nên máy gửi sau không đè mất lô máy khác vừa ghi.
   Ngoại lệ duy nhất: máy nào **thực sự xoá hết hàng có số liệu của một lô** (app gửi
   kèm mốc `clearedAt` mới hơn bản trên Sheet) thì script mới gỡ các dòng cũ của lô đó
-  ở tab **Tiến độ** và **Chi tiết**. Máy chỉ mở lô hoặc sửa thông tin phiếu (hướng,
+  ở tab **Tiến độ** và **Chi tiết**, đồng thời ghi lô vào tab **Xoá lô**. Máy khác
+  khi tải tiến độ hoặc mở lô sẽ thấy lệnh xoá này và tự làm trống lô trên máy mình
+  (trừ khi máy đó đã sửa lô sau mốc xoá). Máy chỉ mở lô hoặc sửa thông tin phiếu (hướng,
   ngày, người KK…) không còn xoá dữ liệu của máy khác.
 - Khi **mở một lô**, app tự đọc bản mới nhất của lô đó từ tab **Chi tiết** và **Tiến độ**.
   Nếu máy khác lưu sau, app tải bản đó về máy và hiện cảnh báo “Lô này vừa được
@@ -89,8 +93,8 @@ Ngoài tổng tiến độ, script còn ghi **chi tiết từng hàng**, **danh 
 Sửa xong phải vào **Triển khai → Quản lý triển khai → biểu tượng bút → Phiên bản: Mới**
 rồi **Triển khai**. Không cần đổi URL nếu vẫn dùng đúng deployment cũ.
 
-Bản mới tự tạo thêm 3 tab **Chi tiết**, **Cảnh báo**, **Nhật ký nhập** ngay lần đồng bộ
-kế tiếp. Muốn tạo trước, chạy hàm `testSetup` trong editor.
+Bản mới tự tạo thêm các tab **Chi tiết**, **Cảnh báo**, **Nhật ký nhập** và **Xoá lô**
+ngay lần đồng bộ kế tiếp. Muốn tạo trước, chạy hàm `testSetup` trong editor.
 
 ## Xử lý sự cố
 

@@ -1117,6 +1117,8 @@ const APP_I18N = {
     lotRemoteUpdatedNoDev: 'Đã tải bản mới nhất từ Google Sheet lúc {time}.',
     lotRemoteConflict: 'Lô này vừa được {device} sửa lúc {time} — đã tải bản mới nhất về máy.',
     lotRemoteLocalNewer: 'Máy này có bản mới hơn chưa đồng bộ — giữ bản trên máy, không tải bản Google.',
+    lotRemoteCleared: 'Lô này vừa được xoá dữ liệu từ máy khác để phúc tra lại.',
+    remoteClearsToast: 'Đã xoá dữ liệu {n} lô theo lệnh xoá từ máy khác.',
     lotRemoteDraft: 'Còn bản nháp đang nhập trên máy — không tự tải bản Google. Lưu xong rồi mở lại lô.',
     lotRemoteEditing: 'Đang nhập trên máy — không tự tải bản Google để tránh ghi đè.',
     lotRemoteError: 'Không tải được bản mới nhất từ Google: {err}',
@@ -1611,6 +1613,8 @@ const APP_I18N = {
     lotRemoteUpdatedNoDev: 'បានទាញកំណែថ្មីបំផុតពី Google Sheet ម៉ោង {time}។',
     lotRemoteConflict: 'ដីឡូតិ៍នេះទើបត្រូវ {device} កែម៉ោង {time} — បានទាញកំណែថ្មីបំផុតមកឧបករណ៍នេះ។',
     lotRemoteLocalNewer: 'ឧបករណ៍នេះមានកំណែថ្មីជាង មិនទាន់សមកាល — រក្សាកំណែលើឧបករណ៍ មិនទាញកំណែ Google ទេ។',
+    lotRemoteCleared: 'ដីឡូតិ៍នេះទើបត្រូវបានលុបទិន្នន័យពីឧបករណ៍ផ្សេង ដើម្បីពិនិត្យឡើងវិញ។',
+    remoteClearsToast: 'បានលុបទិន្នន័យដីឡូតិ៍ {n} តាមការបញ្ជាលុបពីឧបករណ៍ផ្សេង។',
     lotRemoteDraft: 'នៅមានសេចក្ដីព្រាងកំពុងបញ្ចូលលើឧបករណ៍ — មិនទាញកំណែ Google ដោយស្វ័យប្រវត្តិទេ។ រក្សាទុករួចបើកឡូតិ៍វិញ។',
     lotRemoteEditing: 'កំពុងបញ្ចូលលើឧបករណ៍ — មិនទាញកំណែ Google ដើម្បីកុំឱ្យសរសេរជាន់ទេ។',
     lotRemoteError: 'មិនអាចទាញកំណែថ្មីបំផុតពី Google៖ {err}',
@@ -1746,6 +1750,12 @@ function routeFromHash() {
    Trang chủ
    ============================================================ */
 const CHANGELOG = [
+  {
+    v: 83,
+    date: '03/12/2026',
+    vi: { title: 'Đồng bộ lệnh xoá sang máy khác', items: ['Khi một máy xoá dữ liệu lô để phúc tra lại, Google Sheet ghi nhận lệnh xoá. Máy khác khi tải tiến độ hoặc mở lô sẽ tự làm trống lô đó, không còn hiện số cũ.', 'Máy đã sửa lô sau thời điểm xoá thì giữ bản của máy mình để không mất số vừa nhập.'] },
+    km: { title: 'ធ្វើសមកាលការបញ្ជាលុបទៅឧបករណ៍ផ្សេង', items: ['ពេលឧបករណ៍មួយលុបទិន្នន័យដីឡូតិ៍ដើម្បីពិនិត្យឡើងវិញ Google Sheet កត់ត្រាការបញ្ជាលុប។ ឧបករណ៍ផ្សេងពេលទាញវឌ្ឍនភាព ឬបើកដីឡូតិ៍ នឹងលុបទិន្នន័យដីឡូតិ៍នោះដោយស្វ័យប្រវត្តិ លែងបង្ហាញលេខចាស់។', 'ឧបករណ៍ដែលបានកែដីឡូតិ៍ក្រោយពេលលុប នៅរក្សាកំណែរបស់ខ្លួន ដើម្បីកុំឱ្យបាត់លេខទើបបញ្ចូល។'] },
+  },
   {
     v: 82,
     date: '03/12/2026',
@@ -3635,6 +3645,21 @@ function openClearLotDialog() {
   if (input) setTimeout(() => input.focus(), 50);
 }
 
+function wipeLotData(key, clearedAt) {
+  const lot = ensureLot(key);
+  (lot.rows || []).forEach(r => rowUndo.delete(r.uid));
+  lot.rows = [];
+  lot.meta.clearedAt = clearedAt;
+  lot.meta.done = false;
+  lot.meta.doneAt = null;
+  lot.meta.reportAt = null;
+  lot.meta.doneBy = '';
+  lot.meta.pausedAt = null;
+  clearDraft(key);
+  (lotDirs(key) || []).forEach(d => clearDraft(key, d));
+  return lot;
+}
+
 function clearLotData() {
   if (!state.lot) return false;
   const input = $('#clearLotPw');
@@ -3645,17 +3670,7 @@ function clearLotData() {
     return false;
   }
   const key = state.lot;
-  const lot = ensureLot(key);
-  (lot.rows || []).forEach(r => rowUndo.delete(r.uid));
-  lot.rows = [];
-  lot.meta.clearedAt = new Date().toISOString();
-  lot.meta.done = false;
-  lot.meta.doneAt = null;
-  lot.meta.reportAt = null;
-  lot.meta.doneBy = '';
-  lot.meta.pausedAt = null;
-  clearDraft(key);
-  (lotDirs(key) || []).forEach(d => clearDraft(key, d));
+  wipeLotData(key, new Date().toISOString());
   touchLot(key);
   persist();
   const dlg = $('#clearLotDialog');
@@ -3666,6 +3681,40 @@ function clearLotData() {
   if (syncCfg.url) syncNow('lot_clear', key);
   else scheduleSync();
   return true;
+}
+
+/* Lệnh xoá từ máy khác (Sheet giữ bia mộ ở sheet "Xoá lô"): làm trống lô cũ
+   trên máy này, trừ khi máy đã có thay đổi mới hơn mốc xoá. */
+function applyRemoteClears(clears) {
+  if (!Array.isArray(clears) || !clears.length) return 0;
+  const quickDlg = $('#quickDialog');
+  const clearedKeys = new Set();
+  let n = 0;
+  clears.forEach(c => {
+    const key = String((c && c.lot) || '');
+    const cl = Date.parse((c && c.clearedAt) || '') || 0;
+    const lot = key && DB.lots[key];
+    if (!lot || !cl) return;
+    if (!(lot.rows || []).some(rowHasData)) return;
+    if (quickDlg && quickDlg.open && state.quickLot === key) return;
+    if (state.view === 'lot' && state.lot === key && lotInputFocused()) return;
+    const localTs = Date.parse(lot.updatedAt || '') || 0;
+    if (localTs >= cl) return;
+    wipeLotData(key, c.clearedAt);
+    lot.updatedAt = c.clearedAt;
+    clearedKeys.add(key);
+    n += 1;
+  });
+  if (n) {
+    persist({ quiet: true });
+    renderHome();
+    if (state.view === 'lot' && state.lot && clearedKeys.has(state.lot)) {
+      renderLot();
+      lotRemoteSet(state.lot, 'warn', t('lotRemoteCleared'));
+    }
+    toast(t('remoteClearsToast', { n }), '');
+  }
+  return n;
 }
 
 function summaryNeedsUpdate(key) {
@@ -5476,9 +5525,14 @@ async function pullRemote(manual) {
         updatedAtDisplay: l.updatedAtDisplay || '',
       };
     });
-    state.remote = { at: data.atIso || data.at || new Date().toISOString(), lots };
+    state.remote = {
+      at: data.atIso || data.at || new Date().toISOString(),
+      lots,
+      clears: Array.isArray(data.clears) ? data.clears : [],
+    };
     remoteFetched = true;
     try { localStorage.setItem(REMOTE_KEY, JSON.stringify(state.remote)); } catch (err) {}
+    applyRemoteClears(state.remote.clears);
     if (mapCtx) {
       applyZoneStyles();
       renderZones();
@@ -6354,7 +6408,8 @@ async function pullRemoteLot(key) {
     if (token !== state.lotRemoteSeq || state.view !== 'lot' || state.lot !== key) return;
     const remote = data.lots.find(l => String(l.lot) === String(key));
     if (!remote || !(remote.rows || []).length) {
-      lotRemoteSet(key, '', '');
+      const n = applyRemoteClears(data.clears);
+      if (!n) lotRemoteSet(key, '', '');
       return;
     }
     const remoteAt = String(remote.updatedAt || '');
