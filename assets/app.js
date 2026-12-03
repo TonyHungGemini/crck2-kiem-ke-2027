@@ -49,6 +49,8 @@ const LOT_DIRECTIONS = {
 };
 /* Hướng C của 117 là cách gọi cũ của hướng B trong file phân hướng mới. */
 const LEGACY_DIRS = { '117': { C: 'B' } };
+/* Mật khẩu chặn bấm nhầm khi xoá sạch dữ liệu lô để phúc tra lại. */
+const CLEAR_LOT_PASSWORD = '122026';
 function lotDirs(key) {
   return LOT_DIRECTIONS[String(key)] || null;
 }
@@ -720,6 +722,18 @@ const APP_I18N = {
     nameRequired: 'Vui lòng nhập tên trước khi lưu.',
     nameSaved: 'Đã lưu tên người dùng: {name}',
     nameLaterToast: 'Chưa có tên người dùng. Có thể điền sau trong ☰ → Đồng bộ Google.',
+    clearLotBtn: 'Xoá dữ liệu lô',
+    clearLotEyebrow: 'Phúc tra lại toàn bộ',
+    clearLotTitle: 'Xoá dữ liệu lô?',
+    clearLotLead: 'Toàn bộ số liệu đã nhập của lô {lot} (mọi hướng) sẽ bị xoá để phúc tra lại từ đầu. Thao tác này không hoàn tác được.',
+    clearLotPwLabel: 'Mật khẩu xoá',
+    clearLotPwPh: 'Nhập mật khẩu',
+    clearLotHint: 'Chỉ dùng khi phúc tra đi lại toàn bộ lô. Xoá xong không hoàn tác được.',
+    clearLotPwWrong: 'Mật khẩu không đúng — dữ liệu lô giữ nguyên.',
+    clearLotCancel: 'Huỷ',
+    clearLotConfirm: 'Xoá dữ liệu',
+    clearLotEmpty: 'Lô chưa có dữ liệu để xoá.',
+    toastLotCleared: 'Đã xoá dữ liệu lô {lot}.',
     heroEyebrow: 'Kiểm kê 0h · 01/01/2027',
     heroTitle: 'Nhập kết quả theo dòng tổng từng hàng',
     heroLead: 'Mỗi tờ phiếu có 2 hàng. Chỉ cần nhập 7 số ở dòng cuối. Tool tự kiểm tra <span class="nowrap">Tổng ĐT = G + (+) + C + K1 + K2 + O</span>, chặn trùng hàng và đối chiếu với kiểm kê 2026.',
@@ -1202,6 +1216,18 @@ const APP_I18N = {
     nameRequired: 'សូមបញ្ចូលឈ្មោះមុននឹងរក្សាទុក។',
     nameSaved: 'បានរក្សាទុកឈ្មោះអ្នកប្រើ៖ {name}',
     nameLaterToast: 'មិនទាន់មានឈ្មោះអ្នកប្រើ។ អាចបំពេញពេលក្រោយក្នុង ☰ → ធ្វើសមកាល Google។',
+    clearLotBtn: 'លុបទិន្នន័យដីឡូតិ៍',
+    clearLotEyebrow: 'ពិនិត្យឡើងវិញទាំងស្រុង',
+    clearLotTitle: 'លុបទិន្នន័យដីឡូតិ៍?',
+    clearLotLead: 'ទិន្នន័យទាំងអស់ដែលបានបញ្ចូលសម្រាប់ដីឡូតិ៍ {lot} (គ្រប់ទិស) នឹងត្រូវលុប ដើម្បីពិនិត្យឡើងវិញពីដើម। សកម្មភាពនេះមិនអាចត្រឡប់វិញបានទេ។',
+    clearLotPwLabel: 'សម្ងាត់សម្រាប់លុប',
+    clearLotPwPh: 'បញ្ចូលសម្ងាត់',
+    clearLotHint: 'ប្រើតែពេលពិនិត្យឡើងវិញទាំងស្រុងប៉ុណ្ណោះ។ លុបរួចមិនអាចត្រឡប់វិញបានទេ។',
+    clearLotPwWrong: 'សម្ងាត់មិនត្រឹមត្រូវ — ទិន្នន័យដីឡូតិ៍រក្សាដូចដើម។',
+    clearLotCancel: 'បោះបង់',
+    clearLotConfirm: 'លុបទិន្នន័យ',
+    clearLotEmpty: 'ដីឡូតិ៍មិនទាន់មានទិន្នន័យសម្រាប់លុប។',
+    toastLotCleared: 'បានលុបទិន្នន័យដីឡូតិ៍ {lot}។',
     heroEyebrow: 'ការរាប់ពេល 0 ម៉ោង · 01/01/2027',
     heroTitle: 'បញ្ចូលលទ្ធផលតាមជួរសរុបនៃជួរនីមួយៗ',
     heroLead: 'សន្លឹកមួយមាន 2 ជួរ។ បញ្ចូលតែ 7 លេខនៅជួរចុងក្រោយ។ កម្មវិធីពិនិត្យស្វ័យប្រវត្តិ <span class="nowrap">សរុប = G + (+) + C + K1 + K2 + O</span> ហាមជួរស្ទួន និងប្រៀបធៀបនឹងការរាប់ឆ្នាំ 2026។',
@@ -1720,6 +1746,12 @@ function routeFromHash() {
    Trang chủ
    ============================================================ */
 const CHANGELOG = [
+  {
+    v: 82,
+    date: '03/12/2026',
+    vi: { title: 'Xoá dữ liệu lô có mật khẩu', items: ['Thêm nút Xoá dữ liệu lô ở màn hình lô, dùng khi phúc tra đi lại toàn bộ. Phải nhập đúng mật khẩu mới xoá; sai mật khẩu dữ liệu giữ nguyên.', 'Xoá toàn bộ hàng của lô ở mọi hướng, bỏ đánh dấu hoàn tất và gửi trạng thái trống lên Google để máy khác không khôi phục lại số cũ.'] },
+    km: { title: 'លុបទិន្នន័យដីឡូតិ៍ដោយសម្ងាត់', items: ['បន្ថែមប៊ូតុង លុបទិន្នន័យដីឡូតិ៍ នៅអេក្រង់ដីឡូតិ៍ ប្រើពេលពិនិត្យឡើងវិញទាំងស្រុង។ ត្រូវបញ្ចូលសម្ងាត់ត្រូវទើបលុបបាន; ខុសសម្ងាត់ ទិន្នន័យរក្សាដូចដើម។', 'លុបជួរទាំងអស់នៃដីឡូតិ៍គ្រប់ទិស ដកសម្គាល់រួចរាល់ និងផ្ញើស្ថានភាពទទេទៅ Google ដើម្បីកុំឱ្យឧបករណ៍ផ្សេងស្ដារលេខចាស់ឡើងវិញ។'] },
+  },
   {
     v: 81,
     date: '02/12/2026',
@@ -3476,6 +3508,24 @@ function setupHomeEvents() {
   $('#btnExportAll').addEventListener('click', exportAll);
   $('#btnExportSummary').addEventListener('click', exportSummaryForm);
   $('#btnToggleDone').addEventListener('click', toggleDone);
+  $('#btnClearLot').addEventListener('click', openClearLotDialog);
+  const clearLotDlg = $('#clearLotDialog');
+  const clearLotPw = $('#clearLotPw');
+  if (clearLotDlg && clearLotPw) {
+    $('#btnClearLotCancel').addEventListener('click', () => clearLotDlg.close());
+    $('#btnClearLotConfirm').addEventListener('click', clearLotData);
+    clearLotPw.addEventListener('input', () => {
+      const err = $('#clearLotError');
+      if (err) err.hidden = true;
+    });
+    clearLotPw.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.repeat && !e.isComposing) {
+        e.preventDefault();
+        clearLotData();
+      }
+    });
+    clearLotDlg.addEventListener('click', e => { if (e.target === clearLotDlg) clearLotDlg.close(); });
+  }
   $('#btnUpdateSummary').addEventListener('click', updateSummary);
 
   ['huong', 'ngay', 'nguoi', 'ghiChu'].forEach(field => {
@@ -3562,6 +3612,60 @@ function toggleDone() {
     toast(t('toastReopened', { lot: state.lot }), 'ok');
     scheduleSync();
   }
+}
+
+/* ============================================================
+   Xoá dữ liệu lô (phúc tra đi lại toàn bộ)
+   ============================================================ */
+function openClearLotDialog() {
+  if (!state.lot) return;
+  if (!lotState(state.lot).entered.length) {
+    toast(t('clearLotEmpty'), '');
+    return;
+  }
+  const dlg = $('#clearLotDialog');
+  if (!dlg) return;
+  const lead = $('#clearLotLead');
+  if (lead) lead.textContent = t('clearLotLead', { lot: state.lot });
+  const input = $('#clearLotPw');
+  const err = $('#clearLotError');
+  if (input) input.value = '';
+  if (err) err.hidden = true;
+  if (!dlg.open) dlg.showModal();
+  if (input) setTimeout(() => input.focus(), 50);
+}
+
+function clearLotData() {
+  if (!state.lot) return false;
+  const input = $('#clearLotPw');
+  const err = $('#clearLotError');
+  if (!input || input.value.trim() !== CLEAR_LOT_PASSWORD) {
+    if (err) err.hidden = false;
+    if (input) { input.select(); input.focus(); }
+    return false;
+  }
+  const key = state.lot;
+  const lot = ensureLot(key);
+  (lot.rows || []).forEach(r => rowUndo.delete(r.uid));
+  lot.rows = [];
+  lot.meta.clearedAt = new Date().toISOString();
+  lot.meta.done = false;
+  lot.meta.doneAt = null;
+  lot.meta.reportAt = null;
+  lot.meta.doneBy = '';
+  lot.meta.pausedAt = null;
+  clearDraft(key);
+  (lotDirs(key) || []).forEach(d => clearDraft(key, d));
+  touchLot(key);
+  persist();
+  const dlg = $('#clearLotDialog');
+  if (dlg && dlg.open) dlg.close();
+  renderLot();
+  renderHome();
+  toast(t('toastLotCleared', { lot: key }), 'ok');
+  if (syncCfg.url) syncNow('lot_clear', key);
+  else scheduleSync();
+  return true;
 }
 
 function summaryNeedsUpdate(key) {
