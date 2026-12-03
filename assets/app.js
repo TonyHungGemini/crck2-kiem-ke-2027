@@ -1080,7 +1080,7 @@ const APP_I18N = {
     syncErrorToast: 'Đồng bộ lỗi: {err}',
     syncPasteFirst: 'Dán URL Web App trước đã.',
     syncUrlFormat: 'URL phải có dạng https://script.google.com/macros/s/…/exec',
-    searchSyncUrlPaste: 'Đây là link Web App — đã mở Đồng bộ, bấm Lưu cấu hình là xong.',
+    searchSyncUrlPaste: 'Đã bỏ qua link Web App trong ô tìm kiếm. Muốn đổi link đồng bộ, mở ☰ → Đồng bộ Google.',
     syncSaved: 'Đã lưu cấu hình đồng bộ.',
     syncDisabled: 'Đã tắt đồng bộ (chưa có URL).',
     syncLast: 'Lần cuối: {time}',
@@ -1577,7 +1577,7 @@ const APP_I18N = {
     syncErrorToast: 'កំហុសសមកាលកម្ម: {err}',
     syncPasteFirst: 'សូមបិទភ្ជាប់ URL Web App សិន។',
     syncUrlFormat: 'URL ត្រូវមានទម្រង់ https://script.google.com/macros/s/…/exec',
-    searchSyncUrlPaste: 'នេះជា URL Web App — បានបើកការធ្វើសមកាល សូមចុចរក្សាទុកការកំណត់។',
+    searchSyncUrlPaste: 'បានបោះបង់ URL Web App ក្នុងប្រអប់ស្វែងរក។ ដើម្បីប្តូរតំណសមកាល សូមបើក ☰ → ធ្វើសមកាល Google។',
     syncSaved: 'បានរក្សាទុកការកំណត់សមកាលកម្ម។',
     syncDisabled: 'បានបិទសមកាលកម្ម (មិនទាន់មាន URL)។',
     syncLast: 'លើកចុងក្រោយ: {time}',
@@ -1754,6 +1754,12 @@ function routeFromHash() {
    Trang chủ
    ============================================================ */
 const CHANGELOG = [
+  {
+    v: 86,
+    date: '03/12/2026',
+    vi: { title: 'Không tự mở hộp Đồng bộ khi dán link', items: ['Trước đây dán link Web App vào ô tìm kiếm làm hộp Đồng bộ tự bật lên dù không bấm. Nay link chỉ bị bỏ qua, ô tìm kiếm trống lại và có gợi ý mở ☰ → Đồng bộ Google nếu muốn đổi link.', 'Link còn sót trong ô tìm kiếm khi mở lại app cũng tự được xoá.'] },
+    km: { title: 'បិទភ្ជាប់ URL Web App មិនបើកប្រអប់សមកាលដោយស្វ័យប្រវត្តិទៀត', items: ['ពីមុនបិទភ្ជាប់ URL Web App ក្នុងប្រអប់ស្វែងរក ធ្វើឱ្យប្រអប់សមកាលបើកឡើងដោយមិនបានចុច។ ឥឡូវ URL ត្រូវបានបោះបង់ ប្រអប់ស្វែងរកសម្អាត និងមានការណែនាំបើក ☰ → ធ្វើសមកាល Google ប្រសិនបើចង់ប្តូរតំណ។', 'URL ដែលនៅសល់ក្នុងប្រអប់ស្វែងរកពេលបើកកម្មវិធីឡើងវិញក៏ត្រូវសម្អាតដោយស្វ័យប្រវត្តិ។'] },
+  },
   {
     v: 85,
     date: '03/12/2026',
@@ -3465,6 +3471,14 @@ function focusLotRow(uid) {
 /* ============================================================
    Sự kiện trang chủ
    ============================================================ */
+/* Trình duyệt có thể khôi phục link Web App đã dán vào ô tìm kiếm khi mở lại. */
+function scrubSyncUrlFromSearch() {
+  const el = $('#searchInput');
+  if (!el || !SYNC_URL_RE.test(el.value.trim())) return;
+  el.value = '';
+  state.q = '';
+  renderLotList();
+}
 function setupHomeEvents() {
   $('#filters').addEventListener('click', e => {
     const btn = e.target.closest('button[data-filter]');
@@ -3481,7 +3495,6 @@ function setupHomeEvents() {
     searchInput.value = '';
     state.q = '';
     renderLotList();
-    openSyncDialog(v);
     toast(t('searchSyncUrlPaste'), '');
     return true;
   };
@@ -3497,6 +3510,8 @@ function setupHomeEvents() {
     e.preventDefault();
     catchSyncUrl(text);
   });
+  scrubSyncUrlFromSearch();
+  window.addEventListener('pageshow', scrubSyncUrlFromSearch);
   $('#lotList').addEventListener('click', e => {
     const row = e.target.closest('.lot-row');
     if (row) openLot(row.dataset.lot);
@@ -5470,21 +5485,16 @@ async function syncNow(reason = 'manual', lotKey = null) {
   }
 }
 
-function openSyncDialog(urlOverride) {
+function openSyncDialog() {
   const dlg = $('#syncDialog');
   if (!dlg) return;
-  const preset = String(urlOverride || '').trim();
-  $('#syncUrl').value = preset || syncCfg.url || '';
+  $('#syncUrl').value = syncCfg.url || '';
   const deviceEl = $('#syncDevice');
   if (deviceEl) deviceEl.value = syncCfg.device || '';
   $('#syncEnabled').checked = syncCfg.enabled;
   updateSyncUi();
   updateRemoteUi();
-  if (!dlg.open) dlg.showModal();
-  if (preset) {
-    const urlEl = $('#syncUrl');
-    setTimeout(() => { urlEl.focus(); urlEl.select(); }, 50);
-  }
+  dlg.showModal();
 }
 
 let remoteBusy = false;
