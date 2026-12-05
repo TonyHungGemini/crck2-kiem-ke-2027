@@ -1755,6 +1755,12 @@ function routeFromHash() {
    ============================================================ */
 const CHANGELOG = [
   {
+    v: 87,
+    date: '03/12/2026',
+    vi: { title: 'Tắt thông báo thừa trong ô tìm kiếm', items: ['Trình duyệt tự điền hoặc khôi phục link cũ vào ô tìm kiếm làm hiện thông báo đen dù không bấm gì. Nay app chỉ lặng lẽ bỏ link đó; thông báo chỉ hiện khi anh thật sự dán link vào ô tìm kiếm.'] },
+    km: { title: 'បិទការជូនដំណឹងលើសក្នុងប្រអប់ស្វែងរក', items: ['កម្មវិធីរុករកបំពេញ ឬស្ដារ URL ចាស់ចូលប្រអប់ស្វែងរក ធ្វើឱ្យបង្ហាញសារខ្មៅដោយមិនបានចុច។ ឥឡូវកម្មវិធីលុប URL នោះស្ងាត់ៗ; សារបង្ហាញតែពេលអ្នកបិទភ្ជាប់ URL ចូលប្រអប់ស្វែងរកពិតប្រាកដ។'] },
+  },
+  {
     v: 86,
     date: '03/12/2026',
     vi: { title: 'Không tự mở hộp Đồng bộ khi dán link', items: ['Trước đây dán link Web App vào ô tìm kiếm làm hộp Đồng bộ tự bật lên dù không bấm. Nay link chỉ bị bỏ qua, ô tìm kiếm trống lại và có gợi ý mở ☰ → Đồng bộ Google nếu muốn đổi link.', 'Link còn sót trong ô tìm kiếm khi mở lại app cũng tự được xoá.'] },
@@ -3489,17 +3495,17 @@ function setupHomeEvents() {
     renderLotList();
   });
   const searchInput = $('#searchInput');
-  const catchSyncUrl = text => {
+  const catchSyncUrl = (text, notify) => {
     const v = String(text || '').trim();
     if (!SYNC_URL_RE.test(v)) return false;
     searchInput.value = '';
     state.q = '';
     renderLotList();
-    toast(t('searchSyncUrlPaste'), '');
+    if (notify) toast(t('searchSyncUrlPaste'), '');
     return true;
   };
   searchInput.addEventListener('input', e => {
-    if (catchSyncUrl(e.target.value)) return;
+    if (catchSyncUrl(e.target.value, false)) return;
     state.q = e.target.value;
     state.recentLot = null;
     renderLotList();
@@ -3508,7 +3514,7 @@ function setupHomeEvents() {
     const text = (e.clipboardData && e.clipboardData.getData('text')) || '';
     if (!SYNC_URL_RE.test(text.trim())) return;
     e.preventDefault();
-    catchSyncUrl(text);
+    catchSyncUrl(text, true);
   });
   scrubSyncUrlFromSearch();
   window.addEventListener('pageshow', scrubSyncUrlFromSearch);
