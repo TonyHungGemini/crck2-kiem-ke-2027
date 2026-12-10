@@ -233,6 +233,28 @@ function migrateFirstEntry(force) {
   try { localStorage.setItem(FIRST_ENTRY_KEY, '1'); } catch (err) {}
   if (changed) persist({ quiet: true });
 }
+/* Lô 82-13 thực địa không có hàng 14, 15: dời các hàng đã nhập từ 14 trở đi
+   thêm 2 (14→16, 15→17, 16→18…). Chạy một lần vì sau khi dời không còn hàng 14/15. */
+function fixLot8213RowShift() {
+  const key = '82-13';
+  const lot = DB.lots[key];
+  if (!lot) return;
+  const rows = lot.rows || [];
+  if (!rows.some(r => (r.hang === 14 || r.hang === 15) && rowHasData(r))) return;
+  rows.forEach(r => { if (Number.isInteger(r.hang) && r.hang >= 14) r.hang += 2; });
+  const drafts = readDrafts();
+  Object.keys(drafts).forEach(dk => {
+    if (dk !== key && !dk.startsWith(key + '#')) return;
+    const cards = (drafts[dk] && drafts[dk].cards) || [];
+    cards.forEach(c => {
+      const h = parseHang(c.hang);
+      if (Number.isInteger(h) && h >= 14) c.hang = h + 2;
+    });
+  });
+  writeDrafts(drafts);
+  touchLot(key);
+  persist();
+}
 function lotsKeys() {
   const set = new Set(BASELINE.map(l => l.lot));
   Object.keys(DB.lots).forEach(k => set.add(k));
@@ -1754,6 +1776,12 @@ function routeFromHash() {
    Trang chủ
    ============================================================ */
 const CHANGELOG = [
+  {
+    v: 88,
+    date: '10/12/2026',
+    vi: { title: 'Dời số hàng lô 82-13 (+2 từ hàng 14)', items: ['Lô 82-13 thực địa không có hàng 14, 15 nên số đã nhập từ hàng 14 trở đi được dời +2 (14→16, 15→17, 16→18…) để khớp 2026 và thực địa.', 'Mỗi máy tự dời đúng một lần rồi đồng bộ lên Google Sheet; nhập tiếp từ hàng 75, 76 như bình thường.'] },
+    km: { title: 'រំកិលលេខជួរដីឡូតិ៍ 82-13 (+2 ចាប់ពីជួរ 14)', items: ['ដីឡូតិ៍ 82-13 តាមដីពិតមិនមានជួរ 14, 15 ដូច្នេះលេខដែលបានបញ្ចូលចាប់ពីជួរ 14 ត្រូវរំកិល +2 (14→16, 15→17, 16→18…) ដើម្បីឲ្យត្រូវនឹង 2026 និងដីពិត។', 'ឧបករណ៍នីមួយៗរំកិលតែម្តង រួចធ្វើសមកាលទៅ Google Sheet; បន្តបញ្ចូលពីជួរ 75, 76 ដូចធម្មតា។'] },
+  },
   {
     v: 87,
     date: '03/12/2026',
@@ -6414,6 +6442,7 @@ function applyRemoteLot(key, remote, meta, remoteAt, device) {
     }
   }
   persist({ quiet: true });
+  if (String(key) === '82-13') fixLot8213RowShift();
 
   const dev = String(device || (meta && meta.nguoi) || '').trim();
   const timeText = (remoteAt && dateTimeVN(remoteAt)) || remote.updatedAtDisplay || '—';
@@ -6820,6 +6849,7 @@ function setupPWA() {
    ============================================================ */
 function init() {
   migrateFirstEntry();
+  fixLot8213RowShift();
   setupHomeEvents();
   setupDialogs();
   setupSyncUi();
