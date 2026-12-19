@@ -1779,6 +1779,12 @@ function routeFromHash() {
    ============================================================ */
 const CHANGELOG = [
   {
+    v: 93,
+    date: '19/12/2026',
+    vi: { title: 'Lô trống trên máy không còn chặn tải bản Google', items: ['Lô chưa có hàng nào trên máy này (dù mốc sửa trên máy mới hơn Google do mở nhập nhanh, thêm hàng trống hay sửa thông tin lô) trước đây bị giữ bản trống với thông báo "Máy này có bản mới hơn chưa đồng bộ". Nay lô tải bản mới nhất từ Google Sheet như bình thường.', 'Lô đã xoá dữ liệu để phúc tra trên máy này mà chưa đồng bộ, hoặc lô có số liệu mới hơn Google, vẫn được giữ nguyên để không mất dữ liệu hay làm sống lại lô đã xoá.'] },
+    km: { title: 'ដីឡូតិ៍ទទេលើឧបករណ៍លែងរារាំងការទាញកំណែ Google', items: ['ដីឡូតិ៍ដែលមិនទាន់មានជួរលេខលើឧបករណ៍នេះ (ទោះម៉ោងកែលើឧបករណ៍ថ្មីជាង Google ដោយសារបើកបញ្ចូលរហ័ស បន្ថែមជួរទទេ ឬកែព័ត៌មានដីឡូតិ៍) ពីមុនត្រូវបានរក្សាទុកជាទទេ ជាមួយសារ "ឧបករណ៍នេះមានកំណែថ្មីជាងមិនទាន់សមកាល"។ ឥឡូវដីឡូតិ៍ទាញកំណែថ្មីបំផុតពី Google Sheet ដូចធម្មតា។', 'ដីឡូតិ៍ដែលបានលុបទិន្នន័យដើម្បីពិនិត្យឡើងវិញលើឧបករណ៍នេះតែមិនទាន់សមកាល ឬដីឡូតិ៍ដែលមានលេខថ្មីជាង Google នៅរក្សាដដែល ដើម្បីកុំឱ្យបាត់ទិន្នន័យ ឬសង្គ្រោះដីឡូតិ៍ដែលបានលុបឡើងវិញ។'] },
+  },
+  {
     v: 92,
     date: '19/12/2026',
     vi: { title: 'Sửa các trường hợp nháp còn chặn tải bản Google', items: ['Không còn lưu nháp rỗng khi mở/đóng Nhập nhanh, khi bấm "=" trên tờ chưa có số (trước đây ghi 0 vào ĐT), hay nháp Kiểm tra vòng 2 chưa sửa gì. Nhờ vậy mọi lô đã nhập trên máy khác đều tự tải bản mới nhất khi mở lô.', 'Nháp có số liệu thật chưa lưu vẫn giữ nguyên và chỉ chặn tải khi thật sự có thay đổi so với dữ liệu trên máy.'] },
@@ -6487,6 +6493,7 @@ function applyRemoteLot(key, remote, meta, remoteAt, device) {
     if (meta.nguoi) lot.meta.nguoi = meta.nguoi;
     if (meta.ngay) lot.meta.ngay = meta.ngay;
   }
+  lot.meta.clearedAt = null;
   lot.updatedAt = remoteAt || new Date().toISOString();
   if (!lot.meta.firstBy && lot.rows.some(rowHasData)) {
     const who = String((meta && meta.nguoi) || lot.meta.nguoi || device || '').trim();
@@ -6556,12 +6563,18 @@ async function pullRemoteLot(key) {
       lotRemoteSet(key, '', '');
       return;
     }
-    const localAt = (DB.lots[key] && DB.lots[key].updatedAt) || '';
+    const localLot = DB.lots[key];
+    const localAt = (localLot && localLot.updatedAt) || '';
     const localTs = Date.parse(localAt) || 0;
     if (localAt && localTs >= remoteTs) {
-      if (localTs > remoteTs) lotRemoteSet(key, 'warn', t('lotRemoteLocalNewer'));
-      else lotRemoteSet(key, '', '');
-      return;
+      const localHasData = !!(localLot && (localLot.rows || []).some(rowHasData));
+      const localClearTs = Date.parse((localLot && localLot.meta && localLot.meta.clearedAt) || '') || 0;
+      const emptyLocalNewer = !localHasData && !(localClearTs && localClearTs >= remoteTs);
+      if (!emptyLocalNewer) {
+        if (localTs > remoteTs) lotRemoteSet(key, 'warn', t('lotRemoteLocalNewer'));
+        else lotRemoteSet(key, '', '');
+        return;
+      }
     }
     if (lotHasDraft(key)) {
       lotRemoteSet(key, 'warn', t('lotRemoteDraft'), 'discard');
