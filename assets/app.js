@@ -1779,6 +1779,18 @@ function routeFromHash() {
    ============================================================ */
 const CHANGELOG = [
   {
+    v: 92,
+    date: '19/12/2026',
+    vi: { title: 'Sửa các trường hợp nháp còn chặn tải bản Google', items: ['Không còn lưu nháp rỗng khi mở/đóng Nhập nhanh, khi bấm "=" trên tờ chưa có số (trước đây ghi 0 vào ĐT), hay nháp Kiểm tra vòng 2 chưa sửa gì. Nhờ vậy mọi lô đã nhập trên máy khác đều tự tải bản mới nhất khi mở lô.', 'Nháp có số liệu thật chưa lưu vẫn giữ nguyên và chỉ chặn tải khi thật sự có thay đổi so với dữ liệu trên máy.'] },
+    km: { title: 'កែករណីសេចក្ដីព្រាងដែលនៅរារាំងការទាញកំណែ Google', items: ['លែងរក្សាសេចក្ដីព្រាងទទេពេលបើក/បិទ បញ្ចូលរហ័ស ពេលចុច "=" លើសន្លឹកគ្មានលេខ (ពីមុនសរសេរ 0 ចូល ĐT) ឬសេចក្ដីព្រាង ពិនិត្យជុំទី 2 ដែលមិនបានកែអ្វី។ ដូច្នេះដីឡូតិ៍គ្រប់ដីដែលបានបញ្ចូលនៅឧបករណ៍ផ្សេង ទាញកំណែថ្មីបំផុតពេលបើកដីឡូតិ៍។', 'សេចក្ដីព្រាងដែលមានលេខពិតពុំទាន់រក្សាទុក នៅរក្សាដដែល ហើយរារាំងតែពេលមានការផ្លាស់ប្តូរពិតធៀបនឹងទិន្នន័យលើឧបករណ៍ប៉ុណ្ណោះ។'] },
+  },
+  {
+    v: 91,
+    date: '19/12/2026',
+    vi: { title: 'Tự tải bản Google khi nháp trống', items: ['Lô đã nhập trên máy khác không tự tải về vì bản nháp Nhập nhanh trên máy này (mở ra rồi đóng, chưa gõ số nào, hoặc nháp trống của cặp hàng kế tiếp sau khi lưu) bị tính là đang nhập dở. Nay nháp không có số liệu nào tự bỏ và lô tải bản mới nhất từ Google Sheet như bình thường.', 'Nháp có số đã gõ mà chưa lưu vẫn được giữ và cảnh báo như cũ để không mất dữ liệu.'] },
+    km: { title: 'ទាញកំណែ Google ដោយស្វ័យប្រវត្តិពេលសេចក្ដីព្រាងទទេ', items: ['ដីឡូតិ៍ដែលបានបញ្ចូលនៅឧបករណ៍ផ្សេងមិនទាញមកវិញ ព្រោះសេចក្ដីព្រាងបញ្ចូលរហ័សនៅឧបករណ៍នេះ (បើកហើយបិទ មិនទាន់បានបញ្ចូលលេខ ឬសេចក្ដីព្រាងទទេនៃជួរបន្ទាប់ក្រោយរក្សាទុក) ត្រូវបានចាត់ទុកថាកំពុងបញ្ចូលមិនទាន់រួច។ ឥឡូវសេចក្ដីព្រាងគ្មានលេខទិន្នន័យនឹងលុបដោយស្វ័យប្រវត្តិ ហើយដីឡូតិ៍ទាញកំណែថ្មីបំផុតពី Google Sheet ដូចធម្មតា។', 'សេចក្ដីព្រាងដែលមានលេខបានបញ្ចូលតែមិនទាន់រក្សាទុក នៅរក្សាដដែល និងព្រមានដូចមុន ដើម្បីកុំឱ្យបាត់ទិន្នន័យ។'] },
+  },
+  {
     v: 90,
     date: '12/12/2026',
     vi: { title: 'Lô 150 tách hướng A/B', items: ['Lô 150 (KV8) nhập tách 2 hướng A, B như lô 181, 215, 352, 354, 452, 453, 486, 519, 77-14, 146, 14-13. Đối chiếu tổng lô vẫn chạy; đối chiếu theo hướng để trống vì 2026 chưa có số tách hướng. Kiểm tra vòng 2 cộng A+B theo từng hàng để so tổng hàng 2026.', 'Các hàng đã nhập trước khi tách (1–15) giữ nguyên ở phần chung, hiện trong hướng A; nhập tiếp từ hàng 16 cho từng hướng như lô 352.'] },
@@ -3990,6 +4002,27 @@ function quickDraftCards() {
     return { hang: card.querySelector('.q-hang').value, vals };
   });
 }
+function draftHasValues(draft) {
+  return ((draft && draft.cards) || []).some(c => {
+    const vals = (c && c.vals) || {};
+    return FIELDS.some(f => String(vals[f] ?? '').trim());
+  });
+}
+function reviewDraftChanged(d) {
+  const rv = d && d.review;
+  if (!rv) return false;
+  if (rv.metaChanged && Object.keys(rv.metaChanged).some(k => rv.metaChanged[k])) return true;
+  const cards = rv.cards || [];
+  const orig = rv.original;
+  if (!Array.isArray(orig) || cards.length !== orig.length) return true;
+  return cards.some((c, i) => {
+    const o = orig[i] || {};
+    if (parseHang(c && c.hang) !== parseHang(o.hang)) return true;
+    const cv = (c && c.vals) || {};
+    const ov = o.vals || {};
+    return FIELDS.some(f => String(cv[f] ?? '') !== String(ov[f] ?? ''));
+  });
+}
 function saveQuickDraft() {
   const key = state.quickLot;
   if (!key) return;
@@ -4008,6 +4041,11 @@ function saveQuickDraft() {
     draft.gAuto = state.gAuto;
     draft.focus = state.quickFocus;
     delete draft.review;
+  }
+  const meaningful = state.quickReview ? reviewDraftChanged(draft) : draftHasValues(draft);
+  if (!meaningful) {
+    if (map[dk]) { delete map[dk]; writeDrafts(map); }
+    return;
   }
   map[dk] = draft;
   writeDrafts(map);
@@ -4600,8 +4638,12 @@ function saveQuick(mode) {
   }
   if (review) {
     const drafts = readDrafts();
-    delete drafts[draftKey(key, dir)].review;
-    writeDrafts(drafts);
+    const dk = draftKey(key, dir);
+    if (drafts[dk]) {
+      delete drafts[dk].review;
+      if (!drafts[dk].cards) delete drafts[dk];
+      writeDrafts(drafts);
+    }
   } else {
     clearDraft(key, dir);
   }
@@ -6332,17 +6374,15 @@ async function openDetailDialog(lotKey) {
    ============================================================ */
 function draftHasChanges(key, dk, d) {
   if (!d) return false;
-  if (d.review) return true;
+  if (d.review) return reviewDraftChanged(d);
+  if (!draftHasValues(d)) return false;
   const lot = DB.lots[key];
-  if (!lot) return false;
+  if (!lot) return true;
   const dir = dk.indexOf(key + '#') === 0 ? dk.slice(key.length + 1) : '';
   const rows = dir ? rowsInDir(key, dir) : lot.rows;
-  if (String(d.ngay ?? '') !== String(lot.meta.ngay ?? '')) return true;
-  if (String(d.nguoi ?? '').trim() !== String(lot.meta.nguoi ?? '').trim()) return true;
   return (d.cards || []).some(c => {
     const vals = c.vals || {};
-    const hasAny = FIELDS.some(f => String(vals[f] ?? '').trim()) || String(c.hang ?? '').trim();
-    if (!hasAny) return false;
+    if (!FIELDS.some(f => String(vals[f] ?? '').trim())) return false;
     const hang = parseHang(c.hang);
     if (!Number.isInteger(hang)) return true;
     const row = rows.find(r => r.hang === hang);
@@ -6682,6 +6722,7 @@ function setupDialogs() {
     if (!btn) return;
     const card = btn.closest('.qcard');
     const r = readQuickCard(card);
+    if (!r.has) return;
     card.querySelector('.dt-input').value = r.sum;
     card.dataset.recalculate = 'true';
     refreshQuickChecks();
